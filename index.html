@@ -1,0 +1,1325 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>PsycheMap — Personality Analyzer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #08090d;
+  --bg2: #0f1117;
+  --bg3: #161820;
+  --card: rgba(255,255,255,0.04);
+  --card-border: rgba(255,255,255,0.08);
+  --glass: rgba(255,255,255,0.06);
+  --glass-border: rgba(255,255,255,0.12);
+  --accent: #c9a84c;
+  --accent2: #e8c96b;
+  --accent3: #7c5cbf;
+  --text: #f0efe8;
+  --text2: #a09e96;
+  --text3: #5c5a54;
+  --danger: #e05252;
+  --success: #4ecb8a;
+  --info: #5b9cf6;
+  --glow: rgba(201,168,76,0.15);
+  --glow2: rgba(124,92,191,0.12);
+  --font-display: 'Playfair Display', serif;
+  --font-body: 'DM Sans', sans-serif;
+  --radius: 20px;
+  --radius-sm: 12px;
+  --transition: 0.3s cubic-bezier(0.4,0,0.2,1);
+}
+[data-theme="light"] {
+  --bg: #f5f3ee;
+  --bg2: #ede9e0;
+  --bg3: #e4dfd4;
+  --card: rgba(0,0,0,0.04);
+  --card-border: rgba(0,0,0,0.08);
+  --glass: rgba(255,255,255,0.7);
+  --glass-border: rgba(0,0,0,0.1);
+  --text: #1a1810;
+  --text2: #5c5a50;
+  --text3: #9c9a90;
+  --glow: rgba(201,168,76,0.1);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: var(--font-body);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+  transition: background var(--transition), color var(--transition);
+}
+/* ——— NOISE OVERLAY ——— */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.5;
+}
+
+/* ——— SCROLLBAR ——— */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 2px; }
+
+/* ——— TYPOGRAPHY ——— */
+h1, h2, h3 { font-family: var(--font-display); line-height: 1.2; }
+
+/* ——— BUTTONS ——— */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 14px 28px; border-radius: 50px; border: none; cursor: pointer;
+  font-family: var(--font-body); font-size: 15px; font-weight: 600;
+  text-decoration: none; transition: all var(--transition); position: relative; overflow: hidden;
+  letter-spacing: 0.02em;
+}
+.btn::before {
+  content: ''; position: absolute; inset: 0;
+  background: rgba(255,255,255,0.1); opacity: 0;
+  transition: opacity var(--transition);
+}
+.btn:hover::before { opacity: 1; }
+.btn:active { transform: scale(0.97); }
+.btn-primary {
+  background: linear-gradient(135deg, var(--accent), var(--accent3));
+  color: #fff; box-shadow: 0 4px 24px var(--glow), 0 0 0 1px rgba(201,168,76,0.2);
+}
+.btn-primary:hover { box-shadow: 0 8px 32px var(--glow), 0 0 0 1px rgba(201,168,76,0.4); transform: translateY(-1px); }
+.btn-ghost {
+  background: var(--glass); color: var(--text);
+  border: 1px solid var(--glass-border); backdrop-filter: blur(12px);
+}
+.btn-ghost:hover { border-color: var(--accent); }
+.btn-sm { padding: 10px 20px; font-size: 13px; }
+
+/* ——— NAVBAR ——— */
+nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px 20px;
+  background: rgba(8,9,13,0.8); backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--card-border);
+  transition: background var(--transition);
+}
+[data-theme="light"] nav { background: rgba(245,243,238,0.85); }
+.nav-logo { font-family: var(--font-display); font-size: 20px; font-weight: 700; color: var(--accent); letter-spacing: -0.02em; }
+.nav-actions { display: flex; gap: 10px; align-items: center; }
+.theme-toggle {
+  width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--glass-border);
+  background: var(--glass); backdrop-filter: blur(12px);
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  font-size: 18px; transition: all var(--transition); color: var(--text);
+}
+.theme-toggle:hover { border-color: var(--accent); transform: rotate(20deg); }
+
+/* ——— PAGES ——— */
+.page { display: none; min-height: 100vh; position: relative; z-index: 1; }
+.page.active { display: block; animation: fadeUp 0.5s ease both; }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
+
+/* ============ LANDING PAGE ============ */
+#page-landing {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-height: 100vh; padding: 100px 20px 60px; text-align: center;
+}
+#page-landing.active { display: flex; }
+.hero-glow {
+  position: absolute; top: 20%; left: 50%; transform: translateX(-50%);
+  width: 600px; height: 600px; pointer-events: none;
+  background: radial-gradient(ellipse, rgba(201,168,76,0.08) 0%, transparent 70%);
+  animation: pulse 4s ease-in-out infinite;
+}
+.hero-glow2 {
+  position: absolute; top: 40%; left: 30%;
+  width: 400px; height: 400px; pointer-events: none;
+  background: radial-gradient(ellipse, rgba(124,92,191,0.06) 0%, transparent 70%);
+  animation: pulse 6s ease-in-out infinite reverse;
+}
+@keyframes pulse { 0%,100% { opacity: 0.6; transform: translateX(-50%) scale(1); } 50% { opacity: 1; transform: translateX(-50%) scale(1.1); } }
+.hero-badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 8px 18px; border-radius: 50px; margin-bottom: 28px;
+  background: rgba(201,168,76,0.1); border: 1px solid rgba(201,168,76,0.25);
+  font-size: 13px; color: var(--accent2); font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase;
+  animation: badgeIn 0.8s ease 0.2s both;
+}
+@keyframes badgeIn { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
+.hero-badge::before { content: '✦'; font-size: 10px; }
+.hero-title {
+  font-size: clamp(36px, 8vw, 64px);
+  font-weight: 900; letter-spacing: -0.03em; line-height: 1.05;
+  margin-bottom: 20px;
+  animation: heroIn 0.9s ease 0.3s both;
+}
+@keyframes heroIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+.hero-title .accent { color: var(--accent); font-style: italic; }
+.hero-title .dim { color: var(--text2); }
+.hero-sub {
+  font-size: 16px; color: var(--text2); max-width: 420px; line-height: 1.7;
+  margin-bottom: 40px;
+  animation: heroIn 0.9s ease 0.4s both;
+}
+.hero-actions {
+  display: flex; flex-direction: column; gap: 14px; width: 100%; max-width: 320px;
+  animation: heroIn 0.9s ease 0.5s both;
+}
+.hero-stats {
+  display: flex; gap: 32px; justify-content: center;
+  margin-top: 60px; padding-top: 40px; border-top: 1px solid var(--card-border);
+  animation: heroIn 0.9s ease 0.7s both;
+}
+.stat-item { text-align: center; }
+.stat-num { font-family: var(--font-display); font-size: 28px; font-weight: 700; color: var(--accent); }
+.stat-label { font-size: 12px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.08em; margin-top: 4px; }
+.hero-features {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+  max-width: 460px; margin: 40px auto 0; width: 100%;
+  animation: heroIn 0.9s ease 0.6s both;
+}
+.feature-chip {
+  display: flex; align-items: center; gap: 10px;
+  padding: 14px 16px; border-radius: var(--radius-sm);
+  background: var(--glass); border: 1px solid var(--glass-border);
+  backdrop-filter: blur(12px); font-size: 13px; color: var(--text2);
+  transition: all var(--transition);
+}
+.feature-chip:hover { border-color: var(--accent); color: var(--text); }
+.feature-chip .icon { font-size: 20px; }
+
+/* ============ QUIZ PAGE ============ */
+#page-quiz { padding: 80px 0 40px; }
+#page-quiz.active { display: block; }
+.quiz-container { max-width: 600px; margin: 0 auto; padding: 20px; }
+.quiz-header { margin-bottom: 24px; }
+.quiz-category-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 14px; border-radius: 50px;
+  font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em;
+  margin-bottom: 12px;
+}
+.quiz-question-count {
+  font-size: 13px; color: var(--text3); margin-bottom: 8px;
+}
+.quiz-question-text {
+  font-family: var(--font-display); font-size: clamp(18px, 4vw, 22px);
+  line-height: 1.45; color: var(--text); margin-bottom: 24px;
+}
+/* Progress */
+.progress-wrap { margin-bottom: 28px; }
+.progress-info { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.progress-label { font-size: 13px; color: var(--text2); }
+.progress-pct { font-size: 13px; font-weight: 600; color: var(--accent); }
+.progress-bar {
+  height: 6px; background: var(--card); border-radius: 3px; overflow: hidden;
+  border: 1px solid var(--card-border);
+}
+.progress-fill {
+  height: 100%; border-radius: 3px;
+  background: linear-gradient(90deg, var(--accent3), var(--accent));
+  transition: width 0.5s cubic-bezier(0.4,0,0.2,1);
+  position: relative;
+}
+.progress-fill::after {
+  content: ''; position: absolute; right: 0; top: 0; bottom: 0; width: 20px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3));
+  border-radius: 3px;
+  animation: shimmer 1.5s ease-in-out infinite;
+}
+@keyframes shimmer { 0%,100% { opacity: 0; } 50% { opacity: 1; } }
+/* Options */
+.options-grid { display: flex; flex-direction: column; gap: 12px; margin-bottom: 28px; }
+.option-btn {
+  display: flex; align-items: center; gap: 16px;
+  padding: 18px 20px; border-radius: var(--radius-sm);
+  background: var(--glass); border: 1.5px solid var(--glass-border);
+  cursor: pointer; transition: all var(--transition);
+  text-align: left; color: var(--text); font-family: var(--font-body);
+  font-size: 15px; line-height: 1.45; width: 100%;
+  backdrop-filter: blur(12px);
+}
+.option-btn:hover { border-color: var(--accent); background: rgba(201,168,76,0.06); transform: translateX(4px); }
+.option-btn.selected { border-color: var(--accent); background: rgba(201,168,76,0.1); }
+.option-btn.selected .opt-letter {
+  background: var(--accent); color: #08090d; border-color: var(--accent);
+}
+.opt-letter {
+  min-width: 32px; height: 32px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 700; letter-spacing: 0.05em;
+  border: 1.5px solid var(--glass-border); background: var(--card);
+  transition: all var(--transition); flex-shrink: 0;
+}
+.opt-text { flex: 1; }
+/* Nav */
+.quiz-nav { display: flex; gap: 12px; align-items: center; justify-content: space-between; }
+.quiz-nav-info { font-size: 13px; color: var(--text3); text-align: center; flex: 1; }
+
+/* ============ RESULTS PAGE ============ */
+#page-results { padding: 80px 0 60px; }
+#page-results.active { display: block; }
+.results-container { max-width: 600px; margin: 0 auto; padding: 20px; }
+.results-hero {
+  text-align: center; padding: 40px 20px;
+  background: var(--glass); border: 1px solid var(--glass-border);
+  border-radius: var(--radius); margin-bottom: 24px; backdrop-filter: blur(12px);
+  position: relative; overflow: hidden;
+}
+.results-hero::before {
+  content: ''; position: absolute; inset: 0;
+  background: radial-gradient(ellipse at 50% 0%, rgba(201,168,76,0.1), transparent 60%);
+}
+.personality-type-badge {
+  font-size: 48px; margin-bottom: 16px; display: block;
+  animation: bounceIn 0.8s cubic-bezier(0.34,1.56,0.64,1) 0.2s both;
+}
+@keyframes bounceIn { from { opacity: 0; transform: scale(0.3); } to { opacity: 1; transform: scale(1); } }
+.personality-type-name {
+  font-family: var(--font-display); font-size: 28px; font-weight: 900;
+  color: var(--accent); margin-bottom: 8px;
+}
+.personality-type-tag {
+  display: inline-block; padding: 6px 18px; border-radius: 50px;
+  background: rgba(201,168,76,0.12); border: 1px solid rgba(201,168,76,0.25);
+  font-size: 13px; color: var(--accent2); font-weight: 500; margin-bottom: 16px;
+}
+.personality-desc { font-size: 15px; color: var(--text2); line-height: 1.7; }
+
+.result-section {
+  background: var(--glass); border: 1px solid var(--glass-border);
+  border-radius: var(--radius); padding: 24px; margin-bottom: 16px;
+  backdrop-filter: blur(12px); overflow: hidden;
+}
+.result-section-title {
+  font-family: var(--font-display); font-size: 18px; font-weight: 700;
+  margin-bottom: 20px; display: flex; align-items: center; gap: 10px;
+  color: var(--text);
+}
+.result-section-title .s-icon { font-size: 22px; }
+/* Trait bars */
+.trait-item { margin-bottom: 16px; }
+.trait-header { display: flex; justify-content: space-between; margin-bottom: 8px; }
+.trait-name { font-size: 14px; font-weight: 500; }
+.trait-score { font-size: 13px; color: var(--accent); font-weight: 600; }
+.trait-bar { height: 8px; background: var(--card); border-radius: 4px; overflow: hidden; }
+.trait-fill {
+  height: 100%; border-radius: 4px;
+  background: linear-gradient(90deg, var(--accent3), var(--accent));
+  transition: width 1.2s cubic-bezier(0.4,0,0.2,1);
+  width: 0%;
+}
+/* Tag clouds */
+.tag-cloud { display: flex; flex-wrap: wrap; gap: 8px; }
+.tag {
+  padding: 7px 14px; border-radius: 50px; font-size: 13px; font-weight: 500;
+  border: 1px solid; transition: all var(--transition);
+}
+.tag-strength { background: rgba(78,203,138,0.08); border-color: rgba(78,203,138,0.25); color: var(--success); }
+.tag-weakness { background: rgba(224,82,82,0.08); border-color: rgba(224,82,82,0.25); color: var(--danger); }
+.tag-career { background: rgba(91,156,246,0.08); border-color: rgba(91,156,246,0.25); color: var(--info); }
+.tag-growth { background: rgba(201,168,76,0.08); border-color: rgba(201,168,76,0.25); color: var(--accent2); }
+/* Radar chart */
+#radarCanvas { display: block; margin: 0 auto; max-width: 280px; width: 100%; }
+/* Compatibility */
+.compat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.compat-item {
+  padding: 16px; border-radius: var(--radius-sm);
+  background: var(--card); border: 1px solid var(--card-border);
+  text-align: center;
+}
+.compat-emoji { font-size: 28px; margin-bottom: 6px; }
+.compat-name { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+.compat-pct { font-size: 12px; color: var(--text2); }
+/* Growth advice */
+.advice-list { list-style: none; }
+.advice-list li {
+  padding: 12px 0; border-bottom: 1px solid var(--card-border);
+  font-size: 14px; color: var(--text2); line-height: 1.6;
+  display: flex; gap: 12px; align-items: flex-start;
+}
+.advice-list li:last-child { border-bottom: none; }
+.advice-list li::before { content: '→'; color: var(--accent); flex-shrink: 0; margin-top: 2px; }
+
+/* ============ RESUME BANNER ============ */
+.resume-banner {
+  position: fixed; bottom: 20px; left: 20px; right: 20px; z-index: 90;
+  background: linear-gradient(135deg, rgba(201,168,76,0.15), rgba(124,92,191,0.15));
+  border: 1px solid rgba(201,168,76,0.3); border-radius: var(--radius);
+  padding: 18px 20px; backdrop-filter: blur(20px);
+  display: none; align-items: center; justify-content: space-between; gap: 12px;
+  animation: slideUp 0.4s ease;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+}
+@keyframes slideUp { from { transform: translateY(100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+.resume-banner.show { display: flex; }
+.resume-info .rtitle { font-size: 14px; font-weight: 600; color: var(--text); }
+.resume-info .rsub { font-size: 12px; color: var(--text2); margin-top: 3px; }
+.resume-actions { display: flex; gap: 8px; flex-shrink: 0; }
+
+/* ============ TOAST ============ */
+.toast-container { position: fixed; top: 80px; right: 16px; z-index: 999; display: flex; flex-direction: column; gap: 8px; }
+.toast {
+  padding: 14px 18px; border-radius: var(--radius-sm); font-size: 14px;
+  backdrop-filter: blur(16px); border: 1px solid;
+  animation: toastIn 0.3s ease;
+  max-width: 280px; box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+}
+@keyframes toastIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
+.toast-success { background: rgba(78,203,138,0.12); border-color: rgba(78,203,138,0.3); color: var(--success); }
+.toast-info { background: rgba(201,168,76,0.12); border-color: rgba(201,168,76,0.3); color: var(--accent2); }
+
+/* ============ CATEGORY COLORS ============ */
+.cat-personality { background: rgba(201,168,76,0.1); color: var(--accent2); border: 1px solid rgba(201,168,76,0.2); }
+.cat-emotional { background: rgba(224,82,82,0.1); color: #f08080; border: 1px solid rgba(224,82,82,0.2); }
+.cat-leadership { background: rgba(78,203,138,0.1); color: var(--success); border: 1px solid rgba(78,203,138,0.2); }
+.cat-social { background: rgba(91,156,246,0.1); color: var(--info); border: 1px solid rgba(91,156,246,0.2); }
+.cat-stress { background: rgba(255,165,0,0.1); color: #ffa500; border: 1px solid rgba(255,165,0,0.2); }
+.cat-creativity { background: rgba(200,100,255,0.1); color: #c864ff; border: 1px solid rgba(200,100,255,0.2); }
+.cat-career { background: rgba(64,196,255,0.1); color: #40c4ff; border: 1px solid rgba(64,196,255,0.2); }
+.cat-risk { background: rgba(255,100,100,0.1); color: #ff6464; border: 1px solid rgba(255,100,100,0.2); }
+</style>
+</head>
+<body>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- NAVBAR -->
+<nav>
+  <div class="nav-logo">✦ PsycheMap by waheed</div>
+  <div class="nav-actions">
+    <a href="admin.html" class="btn btn-ghost btn-sm" style="padding:8px 14px;font-size:12px;">Admin Panel</a>
+    <button class="theme-toggle" id="themeToggle" title="Toggle theme">🌙</button>
+  </div>
+</nav>
+
+<!-- RESUME BANNER -->
+<div class="resume-banner" id="resumeBanner">
+  <div class="resume-info">
+    <div class="rtitle">📋 Quiz in Progress</div>
+    <div class="rsub" id="resumeSubText">Continue where you left off</div>
+  </div>
+  <div class="resume-actions">
+    <button class="btn btn-ghost btn-sm" onclick="clearProgress()">Discard</button>
+    <button class="btn btn-primary btn-sm" onclick="resumeQuiz()">Resume</button>
+  </div>
+</div>
+
+<!-- ============ PAGE: LANDING ============ -->
+<div class="page active" id="page-landing">
+  <div class="hero-glow"></div>
+  <div class="hero-glow2"></div>
+  <span class="hero-badge">AI-Powered Psychology • 120 Questions</span>
+  <h1 class="hero-title">
+    Discover Your<br>
+    <span class="accent">True Psyche</span>
+  </h1>
+  <p class="hero-sub">A deep psychological assessment across 8 dimensions of your personality, intelligence, and potential.</p>
+  <div class="hero-features">
+    <div class="feature-chip"><span class="icon">🧠</span>Personality Type</div>
+    <div class="feature-chip"><span class="icon">💡</span>Emotional IQ</div>
+    <div class="feature-chip"><span class="icon">🎯</span>Career Match</div>
+    <div class="feature-chip"><span class="icon">⚡</span>Leadership Score</div>
+    <div class="feature-chip"><span class="icon">🎨</span>Creativity Index</div>
+    <div class="feature-chip"><span class="icon">🛡️</span>Stress Resilience</div>
+  </div>
+  <div class="hero-actions" style="margin-top:36px;">
+    <button class="btn btn-primary" onclick="startQuiz()" style="font-size:16px;padding:16px 32px;">
+      ✦ Begin Assessment
+    </button>
+    <button class="btn btn-ghost" onclick="showSample()">View Sample Report</button>
+  </div>
+  <div class="hero-stats">
+    <div class="stat-item"><div class="stat-num">120</div><div class="stat-label">Questions</div></div>
+    <div class="stat-item"><div class="stat-num">8</div><div class="stat-label">Dimensions</div></div>
+    <div class="stat-item"><div class="stat-num">16+</div><div class="stat-label">Personality Types</div></div>
+  </div>
+</div>
+
+<!-- ============ PAGE: QUIZ ============ -->
+<div class="page" id="page-quiz">
+  <div class="quiz-container">
+    <div class="progress-wrap">
+      <div class="progress-info">
+        <span class="progress-label" id="progressLabel">Question 1 of 120</span>
+        <span class="progress-pct" id="progressPct">0%</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+    </div>
+    <div class="quiz-header">
+      <div class="quiz-category-badge" id="categoryBadge">Personality</div>
+      <div class="quiz-question-text" id="questionText">Loading...</div>
+    </div>
+    <div class="options-grid" id="optionsGrid"></div>
+    <div class="quiz-nav">
+      <button class="btn btn-ghost" id="prevBtn" onclick="prevQuestion()">← Back</button>
+      <span class="quiz-nav-info" id="navInfo"></span>
+      <button class="btn btn-primary" id="nextBtn" onclick="nextQuestion()">Next →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ PAGE: RESULTS ============ -->
+<div class="page" id="page-results">
+  <div class="results-container">
+    <div class="results-hero" id="resultsHero">
+      <span class="personality-type-badge" id="ptEmoji">🧠</span>
+      <div class="personality-type-name" id="ptName">Analytical Visionary</div>
+      <div class="personality-type-tag" id="ptTag">INTJ • The Architect</div>
+      <p class="personality-desc" id="ptDesc">You are a rare combination of strategic thinking and visionary imagination...</p>
+    </div>
+    <!-- Trait Scores -->
+    <div class="result-section">
+      <div class="result-section-title"><span class="s-icon">📊</span>Dimension Scores</div>
+      <div id="traitBars"></div>
+    </div>
+    <!-- Radar Chart -->
+    <div class="result-section">
+      <div class="result-section-title"><span class="s-icon">🕸️</span>Personality Radar</div>
+      <canvas id="radarCanvas" width="280" height="280"></canvas>
+    </div>
+    <!-- Strengths -->
+    <div class="result-section">
+      <div class="result-section-title"><span class="s-icon">⚡</span>Your Strengths</div>
+      <div class="tag-cloud" id="strengthsTags"></div>
+    </div>
+    <!-- Weaknesses -->
+    <div class="result-section">
+      <div class="result-section-title"><span class="s-icon">🔍</span>Areas to Grow</div>
+      <div class="tag-cloud" id="weaknessesTags"></div>
+    </div>
+    <!-- Career -->
+    <div class="result-section">
+      <div class="result-section-title"><span class="s-icon">💼</span>Ideal Careers</div>
+      <div class="tag-cloud" id="careerTags"></div>
+    </div>
+    <!-- Compatibility -->
+    <div class="result-section">
+      <div class="result-section-title"><span class="s-icon">💞</span>Social Compatibility</div>
+      <div class="compat-grid" id="compatGrid"></div>
+    </div>
+    <!-- Growth Advice -->
+    <div class="result-section">
+      <div class="result-section-title"><span class="s-icon">🌱</span>Growth Roadmap</div>
+      <ul class="advice-list" id="adviceList"></ul>
+    </div>
+    <!-- Actions -->
+    <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;">
+      <button class="btn btn-primary" onclick="retakeQuiz()" style="flex:1;">Retake Quiz</button>
+      <button class="btn btn-ghost" onclick="shareResults()" style="flex:1;">Share Results</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// QUIZ DATA — 120 QUESTIONS, 8 CATEGORIES
+// ============================================================
+const QUIZ_DATA = [
+  // ——— PERSONALITY TYPE (15 Q) ———
+  { id:1, cat:'personality', catLabel:'Personality Type', catClass:'cat-personality',
+    text:'When you have free time, you typically prefer to:',
+    opts:['Spend time alone reading, creating, or thinking','Have a few close friends over for deep conversations','Attend a social gathering or party','Mix of both equally']},
+  { id:2, cat:'personality', catLabel:'Personality Type', catClass:'cat-personality',
+    text:'When making important decisions, you rely more on:',
+    opts:['Logical analysis and systematic thinking','Gut feeling and personal values','Input from trusted people around you','A careful balance of data and intuition']},
+  { id:3, cat:'personality', catLabel:'Personality Type', catClass:'cat-personality',
+    text:'Your workspace or living space is usually:',
+    opts:['Very organized and structured with clear systems','Organized but flexible — order with creativity','Somewhat cluttered but you know where things are','Chaotic, but that\'s how you thrive']},
+  { id:4, cat:'personality', catLabel:'Personality Type', catClass:'cat-personality',
+    text:'In a new environment, you tend to:',
+    opts:['Observe quietly before jumping in','Introduce yourself immediately to everyone','Wait for someone to approach you','Quickly find one or two people to connect with deeply']},
+  { id:5, cat:'personality', catLabel:'Personality Type', catClass:'cat-personality',
+    text:'Which word best describes you at your core?',
+    opts:['Analytical','Empathetic','Adventurous','Reliable']},
+  { id:6, cat:'personality', catLabel:'Personality Type', catClass:'cat-personality',
+    text:'How do you typically view rules and structure?',
+    opts:['Rules create safety — I follow them and expect others to as well','Rules are guidelines — I follow them unless they conflict with my values','Rules can be creatively interpreted — context matters','Rules often limit potential — I prefer flexibility']},
+  { id:7, cat:'personality', catLabel:'Personality Type', catClass:'cat-personality',
+    text:'When reading a story or watching a film, you focus most on:',
+    opts:['The underlying themes and symbolism','The characters\' emotions and relationships','The plot twists and action','The world-building and setting']},
+  { id:8, cat:'personality', catLabel:'Personality Type', catClass:'cat-personality',
+    text:'People who know you well would most likely describe you as:',
+    opts:['Thoughtful and strategic','Warm and supportive','Energetic and spontaneous','Principled and dependable']},
+  { id:9, cat:'personality', catLabel:'Personality Type', catClass:'cat-personality',
+    text:'Your natural response to uncertainty is:',
+    opts:['Analyze all possibilities and create contingency plans','Trust that things will work out and go with the flow','Feel anxious and seek reassurance from others','See it as an opportunity for growth and adventure']},
+  { id:10, cat:'personality', catLabel:'Personality Type', catClass:'cat-personality',
+    text:'When you are wrong about something, you typically:',
+    opts:['Analyze how the error occurred and adjust thinking','Feel bad about it but quickly forgive yourself','Struggle to accept it — you defend your position longer','Admit it directly and move on without dwelling']},
+  { id:11, cat:'personality', catLabel:'Personality Type', catClass:'cat-personality',
+    text:'Your ideal vacation would be:',
+    opts:['A solo trip exploring historical or cultural sites','A romantic or meaningful trip with someone close','A group adventure with many activities and people','A relaxing trip with no agenda, total freedom']},
+  { id:12, cat:'personality', catLabel:'Personality Type', catClass:'cat-personality',
+    text:'How do you process new information best?',
+    opts:['Reading detailed written material','Hands-on practice and experimentation','Discussions and conversations with others','Visual diagrams, videos, or demonstrations']},
+  { id:13, cat:'personality', catLabel:'Personality Type', catClass:'cat-personality',
+    text:'You are most energized by:',
+    opts:['Solving a complex intellectual problem','Helping someone through a difficult time','Being the center of attention in a group','Completing a creative project from start to finish']},
+  { id:14, cat:'personality', catLabel:'Personality Type', catClass:'cat-personality',
+    text:'In terms of time, you tend to be:',
+    opts:['Always punctual — time is a sign of respect','Usually on time but flexible when life happens','Frequently late — you lose track of time','So early you often wait for others']},
+  { id:15, cat:'personality', catLabel:'Personality Type', catClass:'cat-personality',
+    text:'Your long-term plans are usually:',
+    opts:['Detailed multi-year roadmaps with milestones','Broad directional goals without rigid specifics','Vague — you prefer to see where life takes you','Short-term focused — you plan quarter by quarter']},
+
+  // ——— EMOTIONAL INTELLIGENCE (15 Q) ———
+  { id:16, cat:'emotional', catLabel:'Emotional Intelligence', catClass:'cat-emotional',
+    text:'When a close friend is upset, your first instinct is to:',
+    opts:['Listen without judgment and let them express themselves','Immediately try to solve their problem','Share a similar experience to show you understand','Give them space and check back later']},
+  { id:17, cat:'emotional', catLabel:'Emotional Intelligence', catClass:'cat-emotional',
+    text:'When you feel strong emotions (anger, sadness, fear), you typically:',
+    opts:['Pause, identify the emotion, and choose a measured response','Express it immediately — you believe in being authentic','Suppress it and process internally much later','Distract yourself with activities until it passes']},
+  { id:18, cat:'emotional', catLabel:'Emotional Intelligence', catClass:'cat-emotional',
+    text:'How well can you usually identify what you are feeling?',
+    opts:['Very well — I can name and describe nuanced emotions clearly','Fairly well — I know happy/sad/angry but struggle with subtleties','Not well — I often feel "off" but can\'t articulate why','It depends — some emotions are clear, others confusing']},
+  { id:19, cat:'emotional', catLabel:'Emotional Intelligence', catClass:'cat-emotional',
+    text:'You\'re in a tense meeting. A colleague makes a cutting remark at you. You:',
+    opts:['Calmly acknowledge it and redirect to the topic at hand','Take a breath, then assertively address the comment after the meeting','Feel hurt and go quiet for the rest of the meeting','Respond sharply — you don\'t let things slide publicly']},
+  { id:20, cat:'emotional', catLabel:'Emotional Intelligence', catClass:'cat-emotional',
+    text:'How do you handle receiving harsh criticism?',
+    opts:['Evaluate it objectively for valid points and discard the rest','Feel hurt initially but reflect and grow from it','Take it very personally and ruminate for days','Dismiss it — you trust your own judgment more']},
+  { id:21, cat:'emotional', catLabel:'Emotional Intelligence', catClass:'cat-emotional',
+    text:'How accurately can you read emotions in others without being told?',
+    opts:['Very accurately — I notice micro-expressions and tonal shifts','Fairly well — I usually catch obvious cues','Not well — I often miss signals and misinterpret moods','It varies depending on how well I know the person']},
+  { id:22, cat:'emotional', catLabel:'Emotional Intelligence', catClass:'cat-emotional',
+    text:'When you are in a conflict, your primary goal is to:',
+    opts:['Understand all perspectives and find a fair resolution','Ensure your needs and feelings are acknowledged','Restore harmony as quickly as possible, even if unresolved','Win the argument — you believe in standing your ground']},
+  { id:23, cat:'emotional', catLabel:'Emotional Intelligence', catClass:'cat-emotional',
+    text:'After a difficult day, how long does it take you to emotionally recover?',
+    opts:['Hours — I process and bounce back relatively quickly','A day or so with intentional self-care','Several days — difficult emotions linger with me','It depends entirely on the nature of the difficulty']},
+  { id:24, cat:'emotional', catLabel:'Emotional Intelligence', catClass:'cat-emotional',
+    text:'How aware are you of how your mood affects those around you?',
+    opts:['Very aware — I actively manage my energy around others','Fairly aware — I try to contain negativity but don\'t always succeed','Not very aware — I express what I feel freely','I think about it only when someone mentions it']},
+  { id:25, cat:'emotional', catLabel:'Emotional Intelligence', catClass:'cat-emotional',
+    text:'You feel deep empathy most naturally toward:',
+    opts:['Anyone going through emotional pain, regardless of who they are','Close friends and family — those who are important to me','People who have overcome extraordinary hardships','Honestly, empathy doesn\'t come easily to me']},
+  { id:26, cat:'emotional', catLabel:'Emotional Intelligence', catClass:'cat-emotional',
+    text:'How do you typically motivate yourself during low periods?',
+    opts:['Connect to my deeper values and long-term purpose','Seek support and connection from people who care about me','Force momentum through action and discipline','Wait for the feeling to naturally pass and return']},
+  { id:27, cat:'emotional', catLabel:'Emotional Intelligence', catClass:'cat-emotional',
+    text:'When someone shares exciting news, your reaction is:',
+    opts:['Genuinely feel their joy as if it were your own','Congratulate warmly but the emotion is mostly intellectual','Feel happy for them but struggle to match their energy level','Worry about whether it\'s sustainable or realistic for them']},
+  { id:28, cat:'emotional', catLabel:'Emotional Intelligence', catClass:'cat-emotional',
+    text:'How often do you reflect on your past emotional reactions?',
+    opts:['Regularly — it\'s part of my personal growth practice','Occasionally when something significant happens','Rarely — I prefer to live forward, not backward','Only when a pattern becomes impossible to ignore']},
+  { id:29, cat:'emotional', catLabel:'Emotional Intelligence', catClass:'cat-emotional',
+    text:'When you feel overwhelmed, you tend to:',
+    opts:['Identify the core triggers and address them systematically','Talk to someone you trust to process feelings out loud','Withdraw and need significant alone time to recharge','Push through it — you see stopping as weakness']},
+  { id:30, cat:'emotional', catLabel:'Emotional Intelligence', catClass:'cat-emotional',
+    text:'Your ability to stay calm under intense social pressure is:',
+    opts:['Strong — I rarely lose composure publicly','Moderate — I can hold it together but show cracks','Weak — stress shows on my face and in my behavior','Variable — depends heavily on who is watching me']},
+
+  // ——— LEADERSHIP (15 Q) ———
+  { id:31, cat:'leadership', catLabel:'Leadership', catClass:'cat-leadership',
+    text:'In a group project, you naturally tend to:',
+    opts:['Take the lead and coordinate everyone\'s efforts','Contribute your best work quietly within a defined role','Emerge as a leader only if no one else steps up','Prefer to work as an equal collaborator']},
+  { id:32, cat:'leadership', catLabel:'Leadership', catClass:'cat-leadership',
+    text:'Your leadership style is best described as:',
+    opts:['Visionary — inspire through bold ideas and long-term direction','Servant — lead by supporting, removing obstacles for your team','Democratic — make decisions collaboratively through consensus','Decisive — move fast, decide firmly, adjust if needed']},
+  { id:33, cat:'leadership', catLabel:'Leadership', catClass:'cat-leadership',
+    text:'When a team member underperforms, you:',
+    opts:['Have a direct private conversation about expectations and support','Give them additional time and trust to improve on their own','Address it with the whole team as a shared challenge','Reassign their tasks to stronger performers without confrontation']},
+  { id:34, cat:'leadership', catLabel:'Leadership', catClass:'cat-leadership',
+    text:'How do you feel about having authority and responsibility over others?',
+    opts:['Energized by it — it is where I do my best work','Comfortable when necessary, but it\'s not something I seek','Ambivalent — I like influence but dislike formal authority','Uncomfortable — I prefer not to be responsible for others']},
+  { id:35, cat:'leadership', catLabel:'Leadership', catClass:'cat-leadership',
+    text:'Your communication style in a leadership role would be:',
+    opts:['Direct and transparent — people deserve the unfiltered truth','Diplomatic — honest but carefully considerate of impact','Motivational — always frame things in a positive, energizing way','Strategic — share what people need to know, not everything']},
+  { id:36, cat:'leadership', catLabel:'Leadership', catClass:'cat-leadership',
+    text:'When things go wrong on a project, you:',
+    opts:['Take ownership publicly, then focus immediately on solutions','Analyze the root cause before assigning responsibility','Support the affected team members emotionally first','Look for what systemic factors caused the failure']},
+  { id:37, cat:'leadership', catLabel:'Leadership', catClass:'cat-leadership',
+    text:'How do you build loyalty in a team or group?',
+    opts:['By consistently demonstrating competence and delivering results','By genuinely caring for each person as a human being','By giving people autonomy, trust, and room to grow','By creating shared purpose and a sense of belonging']},
+  { id:38, cat:'leadership', catLabel:'Leadership', catClass:'cat-leadership',
+    text:'Faced with a major ethical dilemma at work, you would:',
+    opts:['Act on principle even if it costs you professionally','Find a middle path that honors values without burning bridges','Consult with trusted advisors before deciding how to act','Do what the organization requires while expressing dissent through channels']},
+  { id:39, cat:'leadership', catLabel:'Leadership', catClass:'cat-leadership',
+    text:'How do you handle people who challenge your authority?',
+    opts:['Welcome it — healthy dissent leads to better outcomes','Evaluate the substance of the challenge and respond accordingly','Feel threatened but try to manage the emotion and engage','Assert authority clearly to maintain team structure']},
+  { id:40, cat:'leadership', catLabel:'Leadership', catClass:'cat-leadership',
+    text:'Your approach to delegation is:',
+    opts:['Trust people fully and step back — ownership drives performance','Delegate tasks but check in regularly to ensure quality','Struggle to delegate — you prefer doing things yourself','Delegate ruthlessly — leaders should only do what only they can do']},
+  { id:41, cat:'leadership', catLabel:'Leadership', catClass:'cat-leadership',
+    text:'When celebrating team success, you:',
+    opts:['Ensure everyone receives visible, specific recognition publicly','Celebrate quietly and personally — success should speak for itself','Create a group celebration to build team cohesion and morale','Move quickly to the next challenge — success is the expected baseline']},
+  { id:42, cat:'leadership', catLabel:'Leadership', catClass:'cat-leadership',
+    text:'Your vision for teams you lead tends to be:',
+    opts:['Bold and transformational — change the way things are done','Steady and reliable — build excellence through consistency','Innovative and experimental — create space to test new ideas','Humane and people-first — make people thrive and results follow']},
+  { id:43, cat:'leadership', catLabel:'Leadership', catClass:'cat-leadership',
+    text:'How do you approach developing others on your team?',
+    opts:['Invest heavily in mentorship and skill-building as a core priority','Provide opportunities and trust people to grow through experience','Give honest feedback that is sometimes hard to hear but valuable','Focus on matching people to work that matches their strengths']},
+  { id:44, cat:'leadership', catLabel:'Leadership', catClass:'cat-leadership',
+    text:'Your relationship to power is:',
+    opts:['Power is a tool for positive change — I use it intentionally','Power is earned through service — authority comes from respect','Power can be corrupting — I am wary of it even in myself','Power is necessary for order — structure creates freedom']},
+  { id:45, cat:'leadership', catLabel:'Leadership', catClass:'cat-leadership',
+    text:'During a crisis, your team would most likely describe you as:',
+    opts:['The calm anchor — steady, focused, and decisive under pressure','The rallying force — you energize people when things get hard','The empathetic listener — you hold space for what people are feeling','The problem-solver — immediately working on solutions']},
+
+  // ——— SOCIAL SKILLS (15 Q) ———
+  { id:46, cat:'social', catLabel:'Social Skills', catClass:'cat-social',
+    text:'At a party where you know few people, you:',
+    opts:['Actively introduce yourself to many people and enjoy it','Find one interesting person and have a long deep conversation','Stay near someone you know and talk to their connections','Feel uncomfortable and try to leave after a short time']},
+  { id:47, cat:'social', catLabel:'Social Skills', catClass:'cat-social',
+    text:'How do you feel about small talk?',
+    opts:['You are good at it and see it as a valuable social lubricant','Tolerate it as a gateway to deeper conversations','Find it painful and would rather skip to meaningful topics','Are indifferent — it\'s neither enjoyable nor unpleasant']},
+  { id:48, cat:'social', catLabel:'Social Skills', catClass:'cat-social',
+    text:'How quickly do people typically open up to you?',
+    opts:['Very quickly — strangers tell me their life story within an hour','Fairly quickly — people feel comfortable but it takes time','Slowly — I have to build trust over many interactions','Rarely — I don\'t often seek that kind of intimacy either']},
+  { id:49, cat:'social', catLabel:'Social Skills', catClass:'cat-social',
+    text:'In a conversation, you are primarily:',
+    opts:['An excellent listener — focused entirely on the other person','A balanced back-and-forth conversation partner','Mostly a talker — you have a lot to share and express','An observer — you prefer watching and listening from the edge']},
+  { id:50, cat:'social', catLabel:'Social Skills', catClass:'cat-social',
+    text:'Maintaining long-term friendships is something you:',
+    opts:['Excel at — you check in regularly and invest deeply in bonds','Do well at with a small inner circle but lose touch with many','Struggle with — friendships often fade without you realizing it','Don\'t prioritize heavily — you make new connections easily']},
+  { id:51, cat:'social', catLabel:'Social Skills', catClass:'cat-social',
+    text:'When you sense social tension in a room, you:',
+    opts:['Try to ease it through humor or changing the subject','Address it directly — tension grows if left unresolved','Feel uncomfortable but do nothing and hope it passes','Leave or disengage from that social environment']},
+  { id:52, cat:'social', catLabel:'Social Skills', catClass:'cat-social',
+    text:'Your networking style is:',
+    opts:['Strategic and intentional — building mutually valuable relationships','Organic and genuine — only connect when there\'s real chemistry','Minimal — you find networking uncomfortable and transactional','Proactive but anxiety-inducing — you do it despite discomfort']},
+  { id:53, cat:'social', catLabel:'Social Skills', catClass:'cat-social',
+    text:'How do you handle social disagreements?',
+    opts:['Address them calmly and directly — clarity is kinder than silence','Avoid confrontation but quietly distance from the disagreement','Withdraw emotionally when tensions arise until things cool down','Engage spiritedly — debate and disagreement interest you intellectually']},
+  { id:54, cat:'social', catLabel:'Social Skills', catClass:'cat-social',
+    text:'After extended social interaction, you typically feel:',
+    opts:['Energized and wanting more — people recharge you','Fulfilled but ready for some quiet time','Drained and needing significant alone time to recover','About the same — social energy doesn\'t affect you much']},
+  { id:55, cat:'social', catLabel:'Social Skills', catClass:'cat-social',
+    text:'How important is social connection to your happiness?',
+    opts:['Critical — I wither without meaningful connection with others','Very important but quality over quantity always','Moderately important — I need connection but am also very self-sufficient','Not very — I can sustain happiness primarily through solitary pursuits']},
+  { id:56, cat:'social', catLabel:'Social Skills', catClass:'cat-social',
+    text:'When someone hurts your feelings socially, you:',
+    opts:['Tell them directly and calmly how their words or actions affected you','Pull back and hope they notice without having to say anything','Let it go immediately — you don\'t dwell on social slights','Replay the incident for days and struggle to shake it']},
+  { id:57, cat:'social', catLabel:'Social Skills', catClass:'cat-social',
+    text:'Your ability to read a room is:',
+    opts:['Exceptional — you sense shifts in group energy almost immediately','Good — you usually catch the general mood','Average — you pick up on obvious cues but miss subtle ones','Poor — you often feel surprised by emotional reactions you didn\'t anticipate']},
+  { id:58, cat:'social', catLabel:'Social Skills', catClass:'cat-social',
+    text:'How do you adapt your communication style for different people?',
+    opts:['Intuitively and naturally — you mirror and match almost automatically','Consciously when you notice a different style is needed','Minimally — you have one authentic style and stick with it','Not really — you find social adaptation exhausting or inauthentic']},
+  { id:59, cat:'social', catLabel:'Social Skills', catClass:'cat-social',
+    text:'How often do people come to you for advice or support?',
+    opts:['Very often — you are a go-to person in your social circle','Frequently — a few trusted people rely on you heavily','Occasionally — for specific things where you are known to be good','Rarely — people see you as someone who prefers to be left alone']},
+  { id:60, cat:'social', catLabel:'Social Skills', catClass:'cat-social',
+    text:'Your social confidence in public speaking or group situations is:',
+    opts:['High — you are comfortable commanding group attention','Moderate — depends on the group size and topic','Low — group situations trigger significant anxiety','Non-existent — public speaking is your greatest fear']},
+
+  // ——— STRESS HANDLING (15 Q) ———
+  { id:61, cat:'stress', catLabel:'Stress Handling', catClass:'cat-stress',
+    text:'When under significant pressure, you:',
+    opts:['Perform at your best — pressure sharpens your focus','Remain functional but notice a significant drop in quality','Struggle considerably and need support to get through it','Shut down — extreme stress renders you non-functional']},
+  { id:62, cat:'stress', catLabel:'Stress Handling', catClass:'cat-stress',
+    text:'How do you typically deal with stress?',
+    opts:['Exercise, meditation, or structured physical activity','Talk through it with trusted friends or a therapist','Dive into work or creative projects to channel the energy','Eat, sleep, or otherwise avoid it until it subsides']},
+  { id:63, cat:'stress', catLabel:'Stress Handling', catClass:'cat-stress',
+    text:'How quickly do you return to your baseline after a stressful event?',
+    opts:['Very quickly — within hours, I\'ve processed and moved on','Within a day or two with intentional recovery','Within a week or more — recovery takes significant time','It depends — trauma vs daily stress have very different timelines for me']},
+  { id:64, cat:'stress', catLabel:'Stress Handling', catClass:'cat-stress',
+    text:'When you face multiple simultaneous crises, you:',
+    opts:['Triage systematically and handle each by priority','Feel overwhelmed briefly but rally and prioritize within an hour','Need to talk to someone before you can function effectively','Struggle significantly and your performance across all areas drops']},
+  { id:65, cat:'stress', catLabel:'Stress Handling', catClass:'cat-stress',
+    text:'Physical symptoms of stress (headaches, tension, fatigue) affect you:',
+    opts:['Rarely — your body handles stress without major physical symptoms','Occasionally during especially intense periods','Regularly — stress manifests physically and you notice it often','Very frequently — physical stress responses are a major issue']},
+  { id:66, cat:'stress', catLabel:'Stress Handling', catClass:'cat-stress',
+    text:'Your relationship to uncertainty and ambiguity is:',
+    opts:['Comfortable — ambiguity is a normal part of life and work','Manageable — you handle it but prefer clarity when possible','Uncomfortable — ambiguity triggers anxiety and overthinking','Very difficult — you need clear structure to function well']},
+  { id:67, cat:'stress', catLabel:'Stress Handling', catClass:'cat-stress',
+    text:'How do you handle financial stress or material insecurity?',
+    opts:['Rationally — create a plan, cut costs, and execute without panic','With anxiety but you manage and don\'t let it paralyze you','It heavily impacts your mood and functioning when it appears','It\'s one of your biggest triggers and causes significant distress']},
+  { id:68, cat:'stress', catLabel:'Stress Handling', catClass:'cat-stress',
+    text:'During high-stakes moments (exams, presentations, performances), you:',
+    opts:['Excel — high-stakes situations bring out your best performance','Perform well, though you feel internal nervousness throughout','Perform below your average — nerves negatively affect output','Freeze or significantly underperform compared to practice']},
+  { id:69, cat:'stress', catLabel:'Stress Handling', catClass:'cat-stress',
+    text:'How well do you detach mentally from work or problems after hours?',
+    opts:['Very well — when you\'re off, you\'re genuinely present and off','Fairly well — it takes effort but you usually manage','Poorly — you ruminate on problems even during downtime','It depends — some challenges follow me, others don\'t']},
+  { id:70, cat:'stress', catLabel:'Stress Handling', catClass:'cat-stress',
+    text:'When a project or plan falls apart, your first reaction is:',
+    opts:['Disappointment, then immediate pivot to the next best option','Process the frustration first, then logically reassess','Significant distress that takes time before you can re-engage','Acceptance — things rarely go according to plan anyway']},
+  { id:71, cat:'stress', catLabel:'Stress Handling', catClass:'cat-stress',
+    text:'Stress related to interpersonal conflict affects you:',
+    opts:['Minimally — you manage conflict without taking it personally','Moderately — it affects you but you can compartmentalize','Significantly — relationship tension is your greatest source of stress','Severely — unresolved conflict with important people is debilitating']},
+  { id:72, cat:'stress', catLabel:'Stress Handling', catClass:'cat-stress',
+    text:'Your self-talk during difficult times is typically:',
+    opts:['Encouraging and compassionate — you are your own supportive coach','Realistic — you acknowledge difficulty without catastrophizing','Harsh and self-critical — you hold yourself to very high standards','Variable — it swings between supportive and deeply negative']},
+  { id:73, cat:'stress', catLabel:'Stress Handling', catClass:'cat-stress',
+    text:'How well do you prioritize self-care during stressful periods?',
+    opts:['Very well — you protect sleep, nutrition, and recovery even under stress','Fairly well — some things slip but you maintain core practices','Poorly — self-care is the first thing to go when you\'re stressed','Non-existent — you push through until you completely crash']},
+  { id:74, cat:'stress', catLabel:'Stress Handling', catClass:'cat-stress',
+    text:'Your biggest chronic stress trigger tends to be:',
+    opts:['Workload and time pressure','Relationship difficulties and interpersonal dynamics','Financial worry or material insecurity','Existential uncertainty and lack of direction or purpose']},
+  { id:75, cat:'stress', catLabel:'Stress Handling', catClass:'cat-stress',
+    text:'When you cannot control a stressful situation, you:',
+    opts:['Focus on what IS within your control and let the rest go','Struggle initially but eventually arrive at acceptance','Fixate on the lack of control and find it very difficult to let go','Seek distraction as a coping strategy to avoid the discomfort']},
+
+  // ——— CREATIVITY (15 Q) ———
+  { id:76, cat:'creativity', catLabel:'Creativity', catClass:'cat-creativity',
+    text:'When solving a problem, you typically:',
+    opts:['Generate many unusual solutions first, then evaluate them','Follow proven methodologies and frameworks systematically','Seek inspiration from completely unrelated fields or domains','Collaborate to ideate — other people spark your best ideas']},
+  { id:77, cat:'creativity', catLabel:'Creativity', catClass:'cat-creativity',
+    text:'How often do you have original or novel ideas?',
+    opts:['Constantly — your mind generates ideas nonstop at all times','Regularly — especially when well-rested and inspired','Occasionally — in specific domains where you have expertise','Rarely — you are more of an executor than an ideator']},
+  { id:78, cat:'creativity', catLabel:'Creativity', catClass:'cat-creativity',
+    text:'Your creative process is most productive when:',
+    opts:['You have complete freedom with no constraints or deadlines','You have a clear problem to solve within defined parameters','You are collaborating in real-time with another creative mind','You are under deadline pressure — urgency unlocks creativity']},
+  { id:79, cat:'creativity', catLabel:'Creativity', catClass:'cat-creativity',
+    text:'Which creative medium most resonates with you?',
+    opts:['Writing — words, stories, or ideas expressed through language','Visual arts — images, design, color, and spatial composition','Music or sound — rhythm, melody, or sonic expression','Building and making — systems, products, code, physical objects']},
+  { id:80, cat:'creativity', catLabel:'Creativity', catClass:'cat-creativity',
+    text:'How do you respond when your creative ideas are criticized?',
+    opts:['Genuinely welcome it — criticism sharpens and improves the work','Feel hurt briefly but recover and use the feedback productively','Become defensive initially but eventually come around','Strongly resist external input — your creative vision is personal and sacred']},
+  { id:81, cat:'creativity', catLabel:'Creativity', catClass:'cat-creativity',
+    text:'Connecting seemingly unrelated ideas comes to you:',
+    opts:['Naturally and frequently — your mind makes unexpected cross-domain links','Sometimes in specific contexts or states of mind','Rarely — you tend to think within established categories','When actively trying — it doesn\'t happen spontaneously']},
+  { id:82, cat:'creativity', catLabel:'Creativity', catClass:'cat-creativity',
+    text:'When consuming art, literature, or music, you look for:',
+    opts:['Deep layered meaning and hidden intellectual complexity','Emotional resonance — how it makes you feel','Aesthetic mastery — craft, technique, and execution','Storytelling and narrative that reveals human truth']},
+  { id:83, cat:'creativity', catLabel:'Creativity', catClass:'cat-creativity',
+    text:'How do you approach a blank canvas (literally or metaphorically)?',
+    opts:['Excited — infinite possibility is intoxicating and energizing','Structured — start with a clear concept and work from there','Intimidated but curious — you begin tentatively then find momentum','Paralyzed — blank starts trigger overthinking and perfectionism']},
+  { id:84, cat:'creativity', catLabel:'Creativity', catClass:'cat-creativity',
+    text:'Originality in your work matters to you:',
+    opts:['Enormously — being derivative is your greatest creative fear','Very much — you always push for a unique angle even if subtle','Somewhat — originality is good but execution matters more','Less than quality — doing something excellently beats doing something new']},
+  { id:85, cat:'creativity', catLabel:'Creativity', catClass:'cat-creativity',
+    text:'Your imagination is most active:',
+    opts:['When you\'re bored or doing repetitive physical tasks','Just before sleep or upon waking — the liminal state','When you encounter an interesting problem or question','When immersed in nature, art, or music that moves you']},
+  { id:86, cat:'creativity', catLabel:'Creativity', catClass:'cat-creativity',
+    text:'How do you view rules in creative contexts?',
+    opts:['Rules are made to be intelligently broken for artistic purpose','Rules are a foundation — master them before you break them','Rules provide helpful structure within which creativity thrives','Rules are irrelevant — pure expression doesn\'t need rules']},
+  { id:87, cat:'creativity', catLabel:'Creativity', catClass:'cat-creativity',
+    text:'How do you deal with creative blocks?',
+    opts:['Take a walk, change environment, or let the unconscious work','Force yourself through it — discipline creates breakthroughs','Seek stimulation from other creative works to reignite inspiration','Wait for natural inspiration to return — you can\'t force creativity']},
+  { id:88, cat:'creativity', catLabel:'Creativity', catClass:'cat-creativity',
+    text:'Do you believe creativity is a skill that can be developed?',
+    opts:['Absolutely — creativity is a practice that grows with intentional effort','Mostly — there are innate factors, but practice expands capacity significantly','Partially — you can develop technique, but raw creativity is innate','Not really — you either have innate creative ability or you don\'t']},
+  { id:89, cat:'creativity', catLabel:'Creativity', catClass:'cat-creativity',
+    text:'How important is aesthetics to you in everyday life?',
+    opts:['Essential — beauty and design significantly impact your experience','Very important — you notice and are affected by visual quality','Moderately — you appreciate beauty but function over form always','Not much — aesthetics are secondary to utility and substance']},
+  { id:90, cat:'creativity', catLabel:'Creativity', catClass:'cat-creativity',
+    text:'When you complete a creative project, you feel:',
+    opts:['Immediately ready for the next challenge — there\'s always more to do','Proud and satisfied before you spot things to improve','Never fully finished — you see imperfections that prevent satisfaction','Deeply fulfilled — completion itself is the greatest reward']},
+
+  // ——— CAREER APTITUDE (15 Q) ———
+  { id:91, cat:'career', catLabel:'Career Aptitude', catClass:'cat-career',
+    text:'Work environments where you thrive most are:',
+    opts:['Autonomous with flexible structure and minimal supervision','Highly collaborative with constant team interaction','Structured and process-driven with clear expectations','Dynamic and fast-paced with frequent change and variety']},
+  { id:92, cat:'career', catLabel:'Career Aptitude', catClass:'cat-career',
+    text:'The work that gives you deepest fulfillment is:',
+    opts:['Solving complex intellectual problems with no obvious answer','Helping people grow, heal, or improve their lives','Creating something beautiful or technically excellent','Building systems or organizations that create lasting impact']},
+  { id:93, cat:'career', catLabel:'Career Aptitude', catClass:'cat-career',
+    text:'Which best describes your working speed?',
+    opts:['Fast, high volume — you get a lot done quickly with acceptable quality','Slow, high quality — you take time to do things at the highest standard','Adaptive — you match the pace to the stakes and deadlines of each task','Inconsistent — highly productive in bursts, but slow at other times']},
+  { id:94, cat:'career', catLabel:'Career Aptitude', catClass:'cat-career',
+    text:'The role you most often play in professional settings is:',
+    opts:['The strategist — big picture thinking, setting direction','The executor — translating plans into reliable results','The connector — linking people, ideas, and opportunities','The expert — deep domain knowledge that others come to you for']},
+  { id:95, cat:'career', catLabel:'Career Aptitude', catClass:'cat-career',
+    text:'Learning new professional skills comes to you:',
+    opts:['Very easily — you adapt quickly and pick up new things fast','At a good pace when you\'re motivated and the material interests you','Slowly but deeply — you learn thoroughly even if it takes more time','Varies significantly by domain and mode of instruction']},
+  { id:96, cat:'career', catLabel:'Career Aptitude', catClass:'cat-career',
+    text:'Your ideal relationship with your manager or supervisor is:',
+    opts:['Purely autonomous — you work best with full independence','High trust with light check-ins and clear expectations','Close collaboration and frequent feedback loops','Mentorship — you want to learn and grow from their experience']},
+  { id:97, cat:'career', catLabel:'Career Aptitude', catClass:'cat-career',
+    text:'How do you handle professional failure or a significant setback?',
+    opts:['Quickly extract the lesson and redirect energy toward recovery','Need time to grieve before you can analyze and move forward','Struggle significantly and it can derail your momentum','Rarely personalize it — failure is information and you iterate']},
+  { id:98, cat:'career', catLabel:'Career Aptitude', catClass:'cat-career',
+    text:'Which types of problems energize you most at work?',
+    opts:['Abstract strategic challenges with no obvious right answer','Technical or analytical problems requiring deep expertise','Human challenges — team dynamics, culture, and motivation','Creative challenges where the canvas is blank and stakes are high']},
+  { id:99, cat:'career', catLabel:'Career Aptitude', catClass:'cat-career',
+    text:'The most important factor in your career satisfaction is:',
+    opts:['Purpose — knowing your work creates meaningful positive impact','Mastery — becoming the best in the world at what you do','Autonomy — complete freedom over how, when, and where you work','Compensation — financial security and reward for your effort']},
+  { id:100, cat:'career', catLabel:'Career Aptitude', catClass:'cat-career',
+    text:'How do you prioritize your professional development?',
+    opts:['Proactively — you invest in learning even without external pressure','Reactively — when a specific skill gap becomes apparent','Minimally — you develop through experience rather than formal learning','Heavily — personal and professional growth is your core obsession']},
+  { id:101, cat:'career', catLabel:'Career Aptitude', catClass:'cat-career',
+    text:'Entrepreneurship and starting your own venture is something you:',
+    opts:['Actively pursue or have seriously considered — it excites you','Find interesting but the risk profile makes you hesitate','Haven\'t seriously considered — you value stability and structure','Find unappealing — you prefer contributing to existing organizations']},
+  { id:102, cat:'career', catLabel:'Career Aptitude', catClass:'cat-career',
+    text:'In terms of career trajectory, you prefer:',
+    opts:['Rapid vertical growth — leadership and increasing responsibility','Deep horizontal expertise — becoming the world\'s best at one thing','Portfolio career — multiple parallel tracks and diverse interests','Steady intentional growth — building skills methodically over time']},
+  { id:103, cat:'career', catLabel:'Career Aptitude', catClass:'cat-career',
+    text:'Your biggest professional strength is most likely:',
+    opts:['Strategic foresight and long-range thinking','Execution and getting things done reliably','Interpersonal intelligence and team dynamics','Creative problem-solving and novel thinking']},
+  { id:104, cat:'career', catLabel:'Career Aptitude', catClass:'cat-career',
+    text:'How important is recognition and status in your career?',
+    opts:['Not very — the work itself and internal satisfaction drive you','Somewhat — you appreciate recognition but it\'s not your primary driver','Very — visibility and respect from peers matter significantly to you','Depends — in some contexts yes, in others it feels irrelevant']},
+  { id:105, cat:'career', catLabel:'Career Aptitude', catClass:'cat-career',
+    text:'How well do you handle multitasking and context-switching?',
+    opts:['Excellently — you thrive managing multiple streams simultaneously','Fairly well — you can do it but prefer focused deep work','Poorly — fragmented attention significantly reduces your effectiveness','It depends on the type of task — some tasks resist multitasking more than others']},
+
+  // ——— RISK TOLERANCE (15 Q) ———
+  { id:106, cat:'risk', catLabel:'Risk Tolerance', catClass:'cat-risk',
+    text:'If given a guaranteed $50,000 vs a 70% chance at $100,000, you choose:',
+    opts:['The guaranteed $50,000 — certainty over higher expected value','The $100,000 gamble — the math favors taking the risk','It depends entirely on your current financial situation','Neither sounds interesting — you prefer controlling your own financial fate']},
+  { id:107, cat:'risk', catLabel:'Risk Tolerance', catClass:'cat-risk',
+    text:'How do you approach major life decisions with uncertain outcomes?',
+    opts:['Extensive research, scenario planning, then decisive action','Trust your gut after brief consideration — analysis leads to paralysis','Consult widely and decide through consensus with people you trust','Delay until clarity emerges — better information improves decisions']},
+  { id:108, cat:'risk', catLabel:'Risk Tolerance', catClass:'cat-risk',
+    text:'Your relationship with financial investment and speculation is:',
+    opts:['Aggressive — high-risk high-reward strategies excite you','Balanced — diversified portfolio with calculated growth-oriented bets','Conservative — capital preservation is the priority','Minimal — you prefer tangible assets over financial instruments']},
+  { id:109, cat:'risk', catLabel:'Risk Tolerance', catClass:'cat-risk',
+    text:'When trying something new (food, travel, experiences), you:',
+    opts:['Seek novelty actively — unfamiliar is always preferred over familiar','Embrace it when someone you trust recommends it enthusiastically','Try new things occasionally but with significant hesitation','Prefer the proven and familiar — consistency is underrated']},
+  { id:110, cat:'risk', catLabel:'Risk Tolerance', catClass:'cat-risk',
+    text:'Physical risk (adventure sports, travel to uncertain places) appeals to you:',
+    opts:['Strongly — adrenaline and physical challenge are deeply energizing','Moderately — you enjoy adventure within reasonably safe limits','Minimally — you prefer comfortable, safe physical experiences','Not at all — physical safety is paramount in all decisions']},
+  { id:111, cat:'risk', catLabel:'Risk Tolerance', catClass:'cat-risk',
+    text:'When you are on the verge of a big leap (career change, move, relationship), you:',
+    opts:['Jump when the opportunity is right without waiting for perfect conditions','Plan meticulously then commit when the plan feels solid enough','Need significant reassurance from others before you leap','Rarely leap — you prefer to evolve gradually rather than through sharp discontinuities']},
+  { id:112, cat:'risk', catLabel:'Risk Tolerance', catClass:'cat-risk',
+    text:'Failing publicly (in front of peers or a professional audience) would make you feel:',
+    opts:['Disappointed but fine — public failure is a badge of courage','Embarrassed temporarily, then you\'d recover and learn','Deeply mortified — the thought is genuinely paralyzing','Indifferent — what others think of your failures is irrelevant']},
+  { id:113, cat:'risk', catLabel:'Risk Tolerance', catClass:'cat-risk',
+    text:'How do you evaluate risk generally?',
+    opts:['Intuitively and quickly — you have strong instincts for risk-reward','Analytically and thoroughly — systematic evaluation of probabilities','Emotionally — how the risk makes you feel determines your comfort','Relationally — you gauge risk through how trusted people around you view it']},
+  { id:114, cat:'risk', catLabel:'Risk Tolerance', catClass:'cat-risk',
+    text:'When your decisions turn out to have been wrong, you:',
+    opts:['Accept it quickly and adapt without dwelling on the decision itself','Revisit the decision framework to understand where reasoning broke down','Feel significant regret that can affect your confidence in future decisions','Rarely have significant regret — you knew the risks and accepted the outcome']},
+  { id:115, cat:'risk', catLabel:'Risk Tolerance', catClass:'cat-risk',
+    text:'Your biggest fear related to risk-taking is:',
+    opts:['Missing out on extraordinary opportunities by playing it too safe','Making catastrophic mistakes that cause serious lasting harm','Being judged or seen as reckless or irresponsible by others','Losing security, stability, or things you\'ve worked hard to build']},
+  { id:116, cat:'risk', catLabel:'Risk Tolerance', catClass:'cat-risk',
+    text:'How much debt or financial obligation are you comfortable carrying?',
+    opts:['Significant — leverage amplifies wealth creation when used intelligently','Moderate — some debt for value-creating purposes like education or assets','Minimal — debt creates stress and you avoid it wherever possible','None — you believe in living entirely within your means at all times']},
+  { id:117, cat:'risk', catLabel:'Risk Tolerance', catClass:'cat-risk',
+    text:'How often do you make impulsive decisions you later question?',
+    opts:['Rarely — your impulse control is high even under emotional pressure','Sometimes — especially in social or emotionally charged situations','Frequently — your impulsive decisions get you into trouble regularly','Almost never — you deliberate even on small decisions']},
+  { id:118, cat:'risk', catLabel:'Risk Tolerance', catClass:'cat-risk',
+    text:'Innovation and disruption in your industry excites you:',
+    opts:['Enormously — you want to be at the frontier of change','Quite a bit — you want to adapt quickly and stay ahead','Somewhat — you follow developments but are cautious about early adoption','Not much — you prefer proven approaches over speculative ones']},
+  { id:119, cat:'risk', catLabel:'Risk Tolerance', catClass:'cat-risk',
+    text:'How much does social pressure affect your risk decisions?',
+    opts:['Barely at all — you are highly independent in your decision-making','Somewhat — trusted people\'s opinions add weight to your assessment','Significantly — you are very sensitive to how your choices are perceived','Very much — social approval is a primary filter for many of your decisions']},
+  { id:120, cat:'risk', catLabel:'Risk Tolerance', catClass:'cat-risk',
+    text:'If you could rate yourself honestly, your overall risk tolerance is:',
+    opts:['High — you actively seek and embrace risk for greater reward','Medium-high — you take calculated risks when odds favor you significantly','Medium-low — you prefer calculated safety with selective risk','Low — security and predictability are more important than upside potential']},
+];
+
+// ============================================================
+// PERSONALITY PROFILES
+// ============================================================
+const PERSONALITY_PROFILES = {
+  'Analytical Visionary': {
+    emoji: '🔭', tag: 'INTJ • The Architect', color: '#c9a84c',
+    desc: 'You combine rare strategic brilliance with creative foresight. Your mind operates in systems and long-range possibilities. You are independent, principled, and driven by an internal standard of excellence that few can match.',
+    strengths: ['Strategic Thinking','Long-Range Vision','Independent Problem-Solving','Intellectual Depth','Systems Thinking','High Standards'],
+    weaknesses: ['Emotional Availability','Tolerance for Inefficiency','Accepting "Good Enough"','Social Patience','Vulnerability'],
+    careers: ['Software Architect','Research Scientist','Strategic Consultant','Investment Analyst','Executive Leader','Product Visionary'],
+    compat: [{e:'🌟',n:'Creative Explorer',p:'91%'},{e:'🔥',n:'Driven Achiever',p:'85%'},{e:'💧',n:'Empathetic Healer',p:'62%'},{e:'⚡',n:'Bold Leader',p:'78%'}],
+    advice: ['Practice sharing your internal world — vulnerability builds the deep connection your intellect alone cannot.','Develop genuine patience for people working at different speeds; their pace is not incompetence.','Build in regular reflection on emotional needs — yours and others\'.','Seek collaborators who complement your blind spots rather than mirrors of your own style.','Allow good enough to sometimes be enough — perfectionism can become a ceiling, not a floor.']
+  },
+  'Empathetic Connector': {
+    emoji: '💞', tag: 'INFJ • The Counselor', color: '#e05252',
+    desc: 'You feel the world with extraordinary depth. Your empathy is not just emotional — it\'s a navigational instrument. You see people\'s potential with a clarity that often surprises them, and you are quietly driven to help them reach it.',
+    strengths: ['Deep Empathy','Emotional Intelligence','Active Listening','Visionary Idealism','Authentic Relationships','Personal Values'],
+    weaknesses: ['Setting Boundaries','Saying No','Emotional Burnout','Conflict Avoidance','Perfectionism'],
+    careers: ['Counselor/Therapist','Social Entrepreneur','Human Rights Advocate','Writer','Art Director','Healthcare Professional'],
+    compat: [{e:'🧠',n:'Analytical Mind',p:'88%'},{e:'🌱',n:'Steady Builder',p:'92%'},{e:'🎨',n:'Creative Soul',p:'87%'},{e:'⚡',n:'Bold Leader',p:'71%'}],
+    advice: ['Practice setting boundaries before you burn out — loving from full is always more sustainable.','Your sensitivity is a superpower; build structures to protect it, not suppress it.','Learn to communicate your needs directly rather than hoping others will intuitively know.','Embrace intellectual challenge alongside emotional depth to fuel your whole self.','Accept that you cannot save everyone — choosing where your energy goes is self-care, not selfishness.']
+  },
+  'Bold Innovator': {
+    emoji: '⚡', tag: 'ENTP • The Inventor', color: '#7c5cbf',
+    desc: 'You are a force of intellectual energy. Your mind attacks problems from every angle simultaneously, generating ideas at a rate others struggle to track. You thrive in ambiguity, challenge every assumption, and reinvent whatever you touch.',
+    strengths: ['Lateral Thinking','Rapid Ideation','Debating and Persuasion','Adaptability','Entrepreneurial Drive','Pattern Recognition'],
+    weaknesses: ['Follow-Through','Routine and Process','Detail Orientation','Emotional Sensitivity','Finishing What You Start'],
+    careers: ['Entrepreneur','Creative Director','Venture Capitalist','UX Strategist','Innovation Consultant','Technology Founder'],
+    compat: [{e:'🔭',n:'Strategic Visionary',p:'86%'},{e:'🎭',n:'Charismatic Leader',p:'90%'},{e:'💞',n:'Empathetic Heart',p:'74%'},{e:'🛡️',n:'Steady Protector',p:'68%'}],
+    advice: ['Discipline around finishing is the multiplier that converts your ideas into lasting impact.','Build systems or find partners who provide the structure your mind resists but needs.','Practice deep listening — not everyone needs to have their ideas debated, some need to feel heard.','Channel your energy into fewer, higher-leverage pursuits rather than spreading across everything.','Your confidence can intimidate — intentional warmth opens doors your intellect alone won\'t.']
+  },
+  'Steady Guardian': {
+    emoji: '🛡️', tag: 'ISFJ • The Protector', color: '#4ecb8a',
+    desc: 'You are the invisible backbone of every great team and relationship. Your reliability, warmth, and quiet dedication create the stable foundation others build on. You remember details others forget and show care in ways others never think to.',
+    strengths: ['Reliability','Attention to Detail','Deep Loyalty','Practical Empathy','Organizational Skills','Patience and Consistency'],
+    weaknesses: ['Asserting Own Needs','Embracing Change','Saying No','Taking Credit','Confronting Conflict'],
+    careers: ['Healthcare Professional','School Administrator','Social Worker','Project Manager','Customer Success Lead','Community Builder'],
+    compat: [{e:'💞',n:'Empathetic Heart',p:'95%'},{e:'🌟',n:'Creative Spark',p:'80%'},{e:'🔭',n:'Analytical Thinker',p:'77%'},{e:'⚡',n:'Bold Energy',p:'65%'}],
+    advice: ['Your needs matter as much as the needs you so generously meet in others — practice asking for what you need.','Embrace impermanence — not all change is a threat to the security you value and create.','Recognize your contributions publicly and internally — your quiet excellence deserves its own acknowledgment.','Practice saying no once this week — boundaries are an act of self-respect, not selfishness.','Trust that expressing your honest opinions doesn\'t make you difficult — it makes you authentic.']
+  },
+  'Charismatic Leader': {
+    emoji: '🎭', tag: 'ENTJ • The Commander', color: '#5b9cf6',
+    desc: 'Born to lead, you move through the world with a rare combination of vision, decisiveness, and magnetic confidence. You see possibilities others don\'t, organize people and resources toward them, and create momentum through sheer force of will and clarity.',
+    strengths: ['Strategic Leadership','Executive Presence','Decisive Action','Long-Term Vision','Talent Development','Resource Orchestration'],
+    weaknesses: ['Emotional Patience','Accepting Others\' Pace','Acknowledging Weakness','Listening Without Directing','Slowing Down'],
+    careers: ['Chief Executive','Political Leader','Management Consultant','Investment Banker','Military Officer','Serial Entrepreneur'],
+    compat: [{e:'⚡',n:'Creative Innovator',p:'89%'},{e:'🔭',n:'Deep Strategist',p:'84%'},{e:'🌱',n:'Loyal Builder',p:'79%'},{e:'💞',n:'Empathetic Soul',p:'70%'}],
+    advice: ['Cultivate genuine curiosity about others\' inner lives — depth of relationship amplifies long-term leadership effectiveness.','Your directness is a gift; pair it with empathy to lead people rather than just drive outcomes.','Schedule genuine recovery — peak performance leaders protect their recharge as seriously as they protect their results.','Develop the discipline to listen fully before redirecting — the best insight often comes last.','Build trust by being willing to be visibly wrong — it inspires others to take risks too.']
+  },
+  'Creative Explorer': {
+    emoji: '🎨', tag: 'INFP • The Dreamer', color: '#c864ff',
+    desc: 'You experience life with a richness and depth of feeling most people cannot access. You are driven by authentic self-expression, a deep sense of meaning, and a commitment to your values that cannot be bargained away. The world is more beautiful for your presence in it.',
+    strengths: ['Authentic Self-Expression','Moral Courage','Deep Empathy','Creative Originality','Open-Mindedness','Depth of Feeling'],
+    weaknesses: ['Practical Execution','Meeting Deadlines','Navigating Bureaucracy','Separating Identity from Work','Financial Practicality'],
+    careers: ['Writer/Author','Filmmaker','Art Therapist','Social Activist','Independent Designer','Musician or Composer'],
+    compat: [{e:'🌱',n:'Steady Partner',p:'93%'},{e:'💞',n:'Emotional Depth',p:'91%'},{e:'🔭',n:'Intellectual Match',p:'82%'},{e:'⚡',n:'Bold Energy',p:'69%'}],
+    advice: ['Build habits and systems that serve your creative spirit — structure is not the enemy of freedom.','Channel your moral passion into one focused mission rather than spreading across every worthy cause.','Develop a practical relationship with money — financial security expands creative freedom, not limits it.','Practice finishing things even when the inspiration has faded — completion builds creative confidence.','Your sensitivity is a compass; learn also to be the captain of where it points you.']
+  }
+};
+
+// ============================================================
+// STATE
+// ============================================================
+let currentQ = 0;
+let answers = {};
+let quizStartTime = null;
+const STORAGE_KEY = 'psychemap_progress';
+const SUBMISSIONS_KEY = 'psychemap_submissions';
+
+// ============================================================
+// UTILS
+// ============================================================
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+function toast(msg, type='info') {
+  const el = document.createElement('div');
+  el.className = `toast toast-${type}`;
+  el.textContent = msg;
+  document.getElementById('toastContainer').appendChild(el);
+  setTimeout(()=>el.remove(), 3000);
+}
+function getBrowserInfo() {
+  const ua = navigator.userAgent;
+  if (ua.includes('Chrome')) return 'Chrome';
+  if (ua.includes('Firefox')) return 'Firefox';
+  if (ua.includes('Safari')) return 'Safari';
+  return 'Other';
+}
+function getDeviceInfo() {
+  return /Mobi|Android/i.test(navigator.userAgent) ? 'Mobile' : 'Desktop';
+}
+function generateId() {
+  return 'PM-' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).substr(2,4).toUpperCase();
+}
+
+// ============================================================
+// THEME
+// ============================================================
+const themeToggle = document.getElementById('themeToggle');
+let isDark = true;
+themeToggle.addEventListener('click', () => {
+  isDark = !isDark;
+  document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+  themeToggle.textContent = isDark ? '🌙' : '☀️';
+});
+
+// ============================================================
+// RESUME LOGIC
+// ============================================================
+function checkResume() {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved) {
+    try {
+      const data = JSON.parse(saved);
+      const pct = Math.round((Object.keys(data.answers).length / QUIZ_DATA.length) * 100);
+      document.getElementById('resumeSubText').textContent = `${pct}% complete — Question ${data.currentQ + 1}`;
+      document.getElementById('resumeBanner').classList.add('show');
+    } catch(e) {}
+  }
+}
+function resumeQuiz() {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved) {
+    try {
+      const data = JSON.parse(saved);
+      currentQ = data.currentQ || 0;
+      answers = data.answers || {};
+      quizStartTime = data.startTime || Date.now();
+      document.getElementById('resumeBanner').classList.remove('show');
+      showPage('page-quiz');
+      renderQuestion();
+    } catch(e) { startQuiz(); }
+  }
+}
+function clearProgress() {
+  localStorage.removeItem(STORAGE_KEY);
+  document.getElementById('resumeBanner').classList.remove('show');
+  toast('Progress cleared', 'info');
+}
+function saveProgress() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({
+    currentQ, answers, startTime: quizStartTime
+  }));
+}
+
+// ============================================================
+// QUIZ ENGINE
+// ============================================================
+function startQuiz() {
+  currentQ = 0;
+  answers = {};
+  quizStartTime = Date.now();
+  document.getElementById('resumeBanner').classList.remove('show');
+  showPage('page-quiz');
+  renderQuestion();
+}
+function renderQuestion() {
+  const q = QUIZ_DATA[currentQ];
+  document.getElementById('progressLabel').textContent = `Question ${currentQ + 1} of ${QUIZ_DATA.length}`;
+  const pct = Math.round((currentQ / QUIZ_DATA.length) * 100);
+  document.getElementById('progressPct').textContent = pct + '%';
+  document.getElementById('progressFill').style.width = pct + '%';
+  const badge = document.getElementById('categoryBadge');
+  badge.textContent = q.catLabel;
+  badge.className = 'quiz-category-badge ' + q.catClass;
+  document.getElementById('questionText').textContent = q.text;
+  const grid = document.getElementById('optionsGrid');
+  grid.innerHTML = '';
+  const letters = ['A','B','C','D'];
+  q.opts.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn' + (answers[q.id] === i ? ' selected' : '');
+    btn.innerHTML = `<span class="opt-letter">${letters[i]}</span><span class="opt-text">${opt}</span>`;
+    btn.addEventListener('click', () => selectOption(i));
+    grid.appendChild(btn);
+  });
+  document.getElementById('prevBtn').style.opacity = currentQ === 0 ? '0.4' : '1';
+  document.getElementById('prevBtn').disabled = currentQ === 0;
+  const isLast = currentQ === QUIZ_DATA.length - 1;
+  document.getElementById('nextBtn').textContent = isLast ? 'Finish ✦' : 'Next →';
+  document.getElementById('navInfo').textContent = `${Object.keys(answers).length} answered`;
+  saveProgress();
+}
+function selectOption(i) {
+  answers[QUIZ_DATA[currentQ].id] = i;
+  document.querySelectorAll('.option-btn').forEach((btn, idx) => {
+    btn.classList.toggle('selected', idx === i);
+    const letter = btn.querySelector('.opt-letter');
+    const letters = ['A','B','C','D'];
+    letter.style.background = idx === i ? 'var(--accent)' : '';
+    letter.style.color = idx === i ? '#08090d' : '';
+    letter.style.borderColor = idx === i ? 'var(--accent)' : '';
+  });
+  document.getElementById('navInfo').textContent = `${Object.keys(answers).length} answered`;
+  saveProgress();
+  // Auto-advance after brief delay
+  setTimeout(() => {
+    if (currentQ < QUIZ_DATA.length - 1) {
+      currentQ++;
+      renderQuestion();
+    }
+  }, 400);
+}
+function nextQuestion() {
+  if (answers[QUIZ_DATA[currentQ].id] === undefined && currentQ === QUIZ_DATA.length - 1) {
+    toast('Please answer this question to finish', 'info'); return;
+  }
+  if (currentQ === QUIZ_DATA.length - 1) {
+    finishQuiz(); return;
+  }
+  currentQ++;
+  renderQuestion();
+}
+function prevQuestion() {
+  if (currentQ > 0) { currentQ--; renderQuestion(); }
+}
+function showSample() {
+  answers = {};
+  QUIZ_DATA.forEach(q => { answers[q.id] = Math.floor(Math.random() * 4); });
+  finishQuiz(true);
+}
+
+// ============================================================
+// ANALYSIS ENGINE
+// ============================================================
+function analyzeResults(isSample=false) {
+  const scores = { personality: [], emotional: [], leadership: [], social: [], stress: [], creativity: [], career: [], risk: [] };
+  QUIZ_DATA.forEach(q => {
+    const ans = answers[q.id];
+    if (ans !== undefined) scores[q.cat].push(ans);
+  });
+  const avg = arr => arr.length ? arr.reduce((a,b)=>a+b,0)/arr.length : 0;
+  const traits = {
+    'Personality Depth': Math.round(((3 - avg(scores.personality)) / 3) * 100),
+    'Emotional Intelligence': Math.round(((3 - avg(scores.emotional)) / 3) * 100),
+    'Leadership Potential': Math.round(((3 - avg(scores.leadership)) / 3) * 100),
+    'Social Aptitude': Math.round(((3 - avg(scores.social)) / 3) * 100),
+    'Stress Resilience': Math.round(((3 - avg(scores.stress)) / 3) * 100),
+    'Creative Capacity': Math.round(((3 - avg(scores.creativity)) / 3) * 100),
+    'Career Clarity': Math.round(((3 - avg(scores.career)) / 3) * 100),
+    'Risk Tolerance': Math.round(((3 - avg(scores.risk)) / 3) * 100)
+  };
+  // Determine personality type
+  const eiScore = traits['Emotional Intelligence'];
+  const leadScore = traits['Leadership Potential'];
+  const socialScore = traits['Social Aptitude'];
+  const creativeScore = traits['Creative Capacity'];
+  const riskScore = traits['Risk Tolerance'];
+  let ptKey;
+  if (eiScore > 70 && socialScore < 55) ptKey = 'Empathetic Connector';
+  else if (leadScore > 70 && riskScore > 65) ptKey = 'Charismatic Leader';
+  else if (creativeScore > 70 && riskScore > 55) ptKey = 'Bold Innovator';
+  else if (eiScore > 65 && creativeScore > 60) ptKey = 'Creative Explorer';
+  else if (traits['Personality Depth'] > 65 && leadScore > 55) ptKey = 'Analytical Visionary';
+  else ptKey = 'Steady Guardian';
+  return { traits, personalityType: ptKey };
+}
+function finishQuiz(isSample=false) {
+  const result = analyzeResults(isSample);
+  if (!isSample) {
+    const submission = {
+      id: generateId(),
+      timestamp: new Date().toISOString(),
+      duration: Math.round((Date.now() - quizStartTime) / 1000),
+      answers: {...answers},
+      result: result,
+      browser: getBrowserInfo(),
+      device: getDeviceInfo(),
+      userAgent: navigator.userAgent.substring(0,100),
+      language: navigator.language,
+      screenSize: `${screen.width}x${screen.height}`
+    };
+    saveSubmission(submission);
+    localStorage.removeItem(STORAGE_KEY);
+  }
+  showResults(result);
+}
+function saveSubmission(submission) {
+  const list = JSON.parse(localStorage.getItem(SUBMISSIONS_KEY) || '[]');
+  list.unshift(submission);
+  localStorage.setItem(SUBMISSIONS_KEY, JSON.stringify(list));
+}
+
+// ============================================================
+// RESULTS RENDERER
+// ============================================================
+function showResults(result) {
+  showPage('page-results');
+  const profile = PERSONALITY_PROFILES[result.personalityType];
+  document.getElementById('ptEmoji').textContent = profile.emoji;
+  document.getElementById('ptName').textContent = result.personalityType;
+  document.getElementById('ptTag').textContent = profile.tag;
+  document.getElementById('ptDesc').textContent = profile.desc;
+  // Trait bars
+  const barsEl = document.getElementById('traitBars');
+  barsEl.innerHTML = '';
+  Object.entries(result.traits).forEach(([name, score]) => {
+    barsEl.innerHTML += `
+      <div class="trait-item">
+        <div class="trait-header">
+          <span class="trait-name">${name}</span>
+          <span class="trait-score">${score}%</span>
+        </div>
+        <div class="trait-bar"><div class="trait-fill" data-w="${score}"></div></div>
+      </div>`;
+  });
+  setTimeout(() => {
+    document.querySelectorAll('.trait-fill').forEach(el => {
+      el.style.width = el.dataset.w + '%';
+    });
+  }, 200);
+  // Tags
+  const makeTagCloud = (containerId, items, cls) => {
+    const el = document.getElementById(containerId);
+    el.innerHTML = items.map(t => `<span class="tag ${cls}">${t}</span>`).join('');
+  };
+  makeTagCloud('strengthsTags', profile.strengths, 'tag-strength');
+  makeTagCloud('weaknessesTags', profile.weaknesses, 'tag-weakness');
+  makeTagCloud('careerTags', profile.careers, 'tag-career');
+  // Compat
+  const compatEl = document.getElementById('compatGrid');
+  compatEl.innerHTML = profile.compat.map(c => `
+    <div class="compat-item">
+      <div class="compat-emoji">${c.e}</div>
+      <div class="compat-name">${c.n}</div>
+      <div class="compat-pct">${c.p} compatible</div>
+    </div>`).join('');
+  // Advice
+  const adviceEl = document.getElementById('adviceList');
+  adviceEl.innerHTML = profile.advice.map(a => `<li>${a}</li>`).join('');
+  // Radar
+  drawRadar(result.traits);
+}
+function drawRadar(traits) {
+  const canvas = document.getElementById('radarCanvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const cx = W/2, cy = H/2, r = Math.min(W,H)/2 - 36;
+  ctx.clearRect(0,0,W,H);
+  const labels = Object.keys(traits);
+  const values = Object.values(traits).map(v => v/100);
+  const n = labels.length;
+  const angle = (i) => (Math.PI * 2 * i / n) - Math.PI/2;
+  const isDarkMode = document.documentElement.getAttribute('data-theme') !== 'light';
+  const gridColor = isDarkMode ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)';
+  const labelColor = isDarkMode ? 'rgba(160,158,150,0.9)' : 'rgba(90,88,80,0.9)';
+  // Grid
+  for (let ring = 1; ring <= 4; ring++) {
+    ctx.beginPath();
+    for (let i = 0; i < n; i++) {
+      const x = cx + Math.cos(angle(i)) * (r * ring/4);
+      const y = cy + Math.sin(angle(i)) * (r * ring/4);
+      i === 0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+    }
+    ctx.closePath();
+    ctx.strokeStyle = gridColor;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+  // Axes
+  for (let i = 0; i < n; i++) {
+    ctx.beginPath();
+    ctx.moveTo(cx,cy);
+    ctx.lineTo(cx + Math.cos(angle(i))*r, cy + Math.sin(angle(i))*r);
+    ctx.strokeStyle = gridColor;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+  // Data
+  ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const x = cx + Math.cos(angle(i)) * r * values[i];
+    const y = cy + Math.sin(angle(i)) * r * values[i];
+    i === 0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+  }
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(201,168,76,0.15)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(201,168,76,0.7)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  // Dots
+  for (let i = 0; i < n; i++) {
+    const x = cx + Math.cos(angle(i)) * r * values[i];
+    const y = cy + Math.sin(angle(i)) * r * values[i];
+    ctx.beginPath();
+    ctx.arc(x,y,4,0,Math.PI*2);
+    ctx.fillStyle = '#c9a84c';
+    ctx.fill();
+  }
+  // Labels
+  ctx.font = '10px DM Sans, sans-serif';
+  ctx.fillStyle = labelColor;
+  ctx.textAlign = 'center';
+  const shortLabels = ['Personality','Emotional IQ','Leadership','Social','Stress','Creativity','Career','Risk'];
+  for (let i = 0; i < n; i++) {
+    const lx = cx + Math.cos(angle(i)) * (r + 22);
+    const ly = cy + Math.sin(angle(i)) * (r + 22);
+    ctx.fillText(shortLabels[i], lx, ly + 4);
+  }
+}
+function retakeQuiz() {
+  startQuiz();
+}
+function shareResults() {
+  if (navigator.share) {
+    navigator.share({ title: 'My PsycheMap Result', text: 'Discover your true psychological profile with PsycheMap!' });
+  } else {
+    navigator.clipboard.writeText(window.location.href).then(() => toast('Link copied!', 'success'));
+  }
+}
+
+// ============================================================
+// INIT
+// ============================================================
+checkResume();
+</script>
+</body>
+  </html>
